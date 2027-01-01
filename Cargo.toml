@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["wilds", "gila-bot", "bot", "tools/*"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+
+# How bot files are built (`cargo check-bot`): slower to build, a little faster and smaller.
+[profile.bot]
+inherits = "release"
+lto = true
+codegen-units = 1
+strip = true
+
+# The tests play thousands of games.
+[profile.test]
+opt-level = 2

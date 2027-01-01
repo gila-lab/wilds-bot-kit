@@ -1,0 +1,63 @@
+# On every push: tests everything, plays some games, and builds your bot file. On the main branch the file then goes into a new
+# release, "bot-" and the commit it was built from. That's where the site fetches your bot. Something red? Open the Actions tab
+# and the run that failed: it says what is wrong, and the release from before stays the latest one.
+name: Check
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Pushed again meanwhile: only the newest commit is worth building.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install # what rust-toolchain.toml asks for
+      - run: cargo test --workspace --locked
+      - run: cargo arena --games 40
+      - run: cargo check-bot
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bot
+          path: out/bot.wasm
+          if-no-files-found: error
+
+  # Apart from the job above, so that nothing your code runs can write to the repository.
+  release:
+    needs: check
+    # Your main branch only: no pull requests, and not the starter kit itself.
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch && !github.event.repository.is_template
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.ref_name }}
+      TAG: bot-${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: bot
+      - name: Put bot.wasm in the latest release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "This commit has its release already."
+          elif [ "$(gh api "repos/$GH_REPO/commits/$BRANCH" --jq .sha)" != "$GITHUB_SHA" ]; then
+            echo "There is a newer commit, which gets a release of its own."
+          else
+            gh release create "$TAG" bot.wasm --target "$GITHUB_SHA" --latest --title "Bot ${GITHUB_SHA:0:7}" --notes "Built from $GITHUB_SHA. To play it, pick this repository on https://games.gilalab.dev/bots/make/."
+          fi

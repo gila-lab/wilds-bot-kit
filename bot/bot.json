@@ -1,0 +1,10 @@
+{
+  "api": 1,
+  "game": "wilds",
+  "name": "My Bot",
+  "about": "Plays by simple rules.",
+  "supports": {
+    "players": [2, 3, 4],
+    "expandedBag": [false, true]
+  }
+}

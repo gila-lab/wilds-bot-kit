@@ -1,0 +1,3 @@
+[alias]
+arena = "run --release --package arena --bin arena --"
+check-bot = "run --release --package check-bot --"

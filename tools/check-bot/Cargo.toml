@@ -1,0 +1,13 @@
+[package]
+name = "check-bot"
+description = "Builds your bot file and tries it out the way the site does"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+arena = { path = "../arena" }
+gila-bot = { path = "../../gila-bot" }
+# Runs WebAssembly without a browser.
+wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch", "simd"] }

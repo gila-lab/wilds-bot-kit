@@ -1,0 +1,4 @@
+# rustup reads this and installs what the kit needs the first time you use cargo here.
+[toolchain]
+channel = "stable"
+targets = ["wasm32-unknown-unknown"]
